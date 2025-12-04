@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Globo SERCOM 2025 — Juego Educativo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-top: #4facfe;
+      --bg-bot: #00f2fe;
+      --ground: #38ef7d;
+      --panel: rgba(255, 255, 255, 0.95);
+      --text: #0f172a;
+      --primary: #4338ca;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+
+    /* Reset y Base */
+    html, body {
+      height: 100%; margin: 0; overflow: hidden;
+      font-family: 'Fredoka', system-ui, sans-serif;
+      touch-action: none; /* Vital para móviles */
+      user-select: none;
+    }
+
+    .wrap {
+      height: 100%; width: 100%;
+      position: relative;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+      overflow: hidden;
+    }
+
+    /* HUD (Interfaz superior) */
+    header {
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: 10px 15px;
+      display: flex; justify-content: space-between; align-items: center;
+      z-index: 20;
+      pointer-events: none; /* Para que los clicks pasen al juego en zonas vacías */
+    }
+    
+    .hud-left { display: flex; gap: 10px; pointer-events: auto; }
+    
+    .hud-box {
+      background: var(--panel);
+      padding: 8px 14px;
+      border-radius: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.9rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* Botón de Salir */
+    .btn-exit {
+      background: #ef4444; 
+      color: white;
+      border: none;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      font-weight: 700;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      pointer-events: auto;
+      transition: transform 0.1s;
+    }
+    .btn-exit:active { transform: scale(0.9); }
+
+    /* Área de Juego */
+    #game-area {
+      width: 100%; height: 100%;
+      position: relative;
+    }
+
+    /* Elementos del juego */
+    .ground {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      height: 12%;
+      background: linear-gradient(0deg, #11998e, #38ef7d);
+      border-top: 4px solid rgba(255,255,255,0.3);
+      z-index: 10;
+    }
+
+    .balloon {
+      position: absolute; left: 20%; top: 50%;
+      width: 60px; height: 80px;
+      will-change: transform, top;
+      z-index: 15;
+      filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+    }
+    
+    .cloud {
+      position: absolute; opacity: 0.8;
+      animation: floatCloud linear infinite;
+    }
+    
+    @keyframes floatCloud { from { transform: translateX(100vw); } to { transform: translateX(-150px); } }
+
+    /* Pantallas (Inicio, Preguntas, GameOver) */
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(8px);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 50;
+      padding: 20px;
+      text-align: center;
+      transition: opacity 0.3s;
+    }
+    
+    .card {
+      background: white;
+      width: 100%; max-width: 400px;
+      padding: 25px; border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popIn { from{transform: scale(0.8); opacity:0;} to{transform: scale(1); opacity:1;} }
+
+    h1 { color: var(--primary); margin: 0 0 10px 0; font-size: 1.8rem; }
+    h2 { margin: 0 0 15px 0; color: #333; }
+    p { color: #64748b; line-height: 1.5; margin-bottom: 20px; }
+
+    input[type="text"] {
+      width: 80%; padding: 12px;
+      border: 2px solid #e2e8f0; border-radius: 12px;
+      font-size: 1.1rem; text-align: center;
+      margin-bottom: 15px; font-family: inherit;
+      outline: none; transition: border 0.2s;
+    }
+    input[type="text"]:focus { border-color: var(--primary); }
+
+    .btn {
+      background: var(--primary); color: white;
+      border: none; padding: 14px 28px;
+      font-size: 1.1rem; font-weight: 700;
+      border-radius: 14px; cursor: pointer;
+      width: 100%; margin-top: 10px;
+      box-shadow: 0 4px 0 #312e81; /* efecto 3d */
+      transition: transform 0.1s;
+    }
+    .btn:active { transform: translateY(4px); box-shadow: none; }
+    
+    /* Estilos específicos de pregunta */
+    .answers-grid { display: grid; gap: 10px; text-align: left; }
+    .ans-btn {
+      background: #f1f5f9; color: #334155;
+      padding: 12px 16px; border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      font-weight: 600; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .ans-btn:hover { background: #e2e8f0; }
+    .ans-btn.correct { background: #dcfce7; border-color: var(--success); color: var(--success); }
+    .ans-btn.wrong { background: #fee2e2; border-color: var(--danger); color: var(--danger); }
+
+    .feedback { margin-top: 15px; font-weight: 700; min-height: 20px; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 480px) {
+      .balloon { width: 50px; height: 68px; left: 15%; }
+      h1 { font-size: 1.5rem; }
+      .card { padding: 20px; }
+      .hud-box { font-size: 0.8rem; padding: 6px 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrap">
+    
+    <header id="game-header" class="hidden">
+      <div class="hud-left">
+        <div class="hud-box">
+          <span id="hud-name">Jugador</span>
+        </div>
+        <div class="hud-box">
+          <span id="score">0</span>
+          <span style="color:#cbd5e1">|</span>
+          <span id="lives">❤️❤️❤️</span>
+        </div>
+      </div>
+      
+      <button class="btn-exit" onclick="confirmExit()" aria-label="Salir">✕</button>
+    </header>
+
+    <div id="game-area">
+      <div id="clouds-container"></div>
+
+      <div id="balloon" class="balloon">
+        <svg viewBox="0 0 64 86" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ff9aa2"/><stop offset="1" stop-color="#ff6b6b"/></linearGradient>
+            <filter id="shadow"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.2"/></filter>
+          </defs>
+          <g filter="url(#shadow)">
+            <ellipse cx="32" cy="30" rx="22" ry="28" fill="url(#g1)"/>
+            <path d="M24 52c2 6 8 8 12 8s10-2 12-8" fill="#fff" opacity="0.2"/>
+            <rect x="31" y="58" width="2" height="16" fill="#888" />
+            <path d="M28 74h8v6h-8z" fill="#7c3aed" rx="2"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="ground"></div>
+    </div>
+
+    <div id="screen-home" class="overlay">
+      <div class="card">
+        <h1>🎈 Globo Sercom</h1>
+        <p>Toca para volar. Si tocas suelo o nubes, responde bien para salvarte. Si fallas, pierdes tus puntos.</p>
+        <input type="text" id="input-name" placeholder="Tu Nombre" maxlength="10">
+        <button class="btn" onclick="startGame()">¡JUGAR!</button>
+      </div>
+    </div>
+
+    <div id="screen-question" class="overlay hidden">
+      <div class="card">
+        <h2 style="font-size:1.1rem; color:var(--primary)">¡Atención! 🚧</h2>
+        <p id="q-text" style="font-weight:600; color:#1e293b; font-size:1.1rem; margin-bottom:15px">Pregunta</p>
+        <div id="answers-box" class="answers-grid"></div>
+        <div id="q-feedback" class="feedback"></div>
+      </div>
+    </div>
+
+    <div id="screen-gameover" class="overlay hidden">
+      <div class="card">
+        <h1 style="color:var(--danger)">Fin del Juego</h1>
+        <p>¡Buen intento, <span id="final-name"></span>!</p>
+        <div style="font-size:2rem; font-weight:800; color:var(--primary); margin-bottom:20px" id="final-score">0</div>
+        <button class="btn" onclick="backToHome()">Volver al Inicio</button>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  /* --- CONFIGURACIÓN Y DATOS --- */
+  const QUESTIONS = [
+    {q:"¿Qué componente es el 'cerebro' de la PC?", a:["Disco Duro","CPU (Procesador)","RAM","Mouse"], correct:1},
+    {q:"¿Cuál es un dispositivo de SALIDA?", a:["Teclado","Micrófono","Monitor","Escáner"], correct:2},
+    {q:"¿Para qué sirve la memoria RAM?", a:["Almacenar fotos por años","Procesar gráficos 3D","Almacenamiento temporal rápido","Enfriar la PC"], correct:2},
+    {q:"¿Qué significa 'Software'?", a:["Partes físicas","Programas y Apps","Cables y conectores","La pantalla"], correct:1},
+    {q:"¿Cuál es un sistema operativo?", a:["Windows 11","Microsoft Word","Google Chrome","Fortnite"], correct:0},
+    {q:"¿Qué cable transmite audio y video en alta calidad?", a:["VGA","USB","HDMI","Cable de red"], correct:2},
+    {q:"¿Qué tecla se usa para copiar?", a:["Ctrl + V","Ctrl + C","Alt + F4","Ctrl + Z"], correct:1},
+    {q:"El Hardware es...", a:["Lo que se puede tocar","Los programas","Internet","El Wi-Fi"], correct:0},
+    {q:"¿Qué significa WWW?", a:["World Wide Web","World War Web","Web Wide World","World Wifi Web"], correct:0},
+    {q:"¿Cuál dispositivo almacena más datos?", a:["Un disquete","Un DVD","Un Disco Duro de 1TB","Un CD"], correct:2},
+    {q:"¿Qué es un navegador web?", a:["Google","Google Chrome","Facebook","Instagram"], correct:1},
+    {q:"¿Qué se necesita para conectarse a Internet sin cables?", a:["Ethernet","Wi-Fi","Bluetooth","USB"], correct:1},
+    {q:"¿Cuál NO es una parte de la computadora?", a:["Teclado","Mouse","Motor","Monitor"], correct:2},
+    {q:"¿Qué protege a la computadora de virus?", a:["Paint","Excel","Antivirus","La carcasa"], correct:2},
+    {q:"¿Qué significa CPU?", a:["Central Processing Unit","Computer Personal User","Central Power Unit","Computer Power User"], correct:0}
+  ];
+
+  /* --- VARIABLES --- */
+  const state = {
+    running: false,
+    paused: false,
+    y: 0, vy: 0, gravity: 0.6, lift: -10,
+    score: 0, lives: 3, name: 'Jugador',
+    questionCooldown: false
+  };
+
+  const dom = {
+    balloon: document.getElementById('balloon'),
+    score: document.getElementById('score'),
+    lives: document.getElementById('lives'),
+    home: document.getElementById('screen-home'),
+    header: document.getElementById('game-header'),
+    question: document.getElementById('screen-question'),
+    gameover: document.getElementById('screen-gameover'),
+    inputName: document.getElementById('input-name'),
+    hudName: document.getElementById('hud-name'),
+    gameArea: document.getElementById('game-area')
+  };
+
+  /* --- FUNCIONES PRINCIPALES --- */
+  function startGame() {
+    const name = dom.inputName.value.trim() || "Jugador";
+    state.name = name;
+    dom.hudName.textContent = name;
+    
+    dom.home.classList.add('hidden');
+    dom.gameover.classList.add('hidden');
+    dom.header.classList.remove('hidden'); // Mostrar HUD
+    
+    resetStats();
+    generateClouds();
+    
+    state.running = true;
+    state.paused = false;
+    loop();
+  }
+
+  function confirmExit() {
+    // Pausar momentáneamente
+    state.paused = true;
+    if(confirm("¿Seguro que quieres salir y volver al inicio? Perderás tu progreso.")) {
+      backToHome();
+    } else {
+      // Si cancela, reanudar
+      if(state.running) state.paused = false;
+    }
+  }
+
+  function backToHome() {
+    state.running = false;
+    dom.header.classList.add('hidden');
+    dom.gameover.classList.add('hidden');
+    dom.question.classList.add('hidden');
+    dom.home.classList.remove('hidden');
+    document.getElementById('clouds-container').innerHTML = ''; // Limpiar
+  }
+
+  function resetStats() {
+    state.score = 0;
+    state.lives = 3;
+    state.y = window.innerHeight / 2;
+    state.vy = 0;
+    updateHUD();
+    placeBalloon();
+  }
+
+  /* --- LOOP --- */
+  function loop() {
+    if (!state.running) return;
+
+    if (!state.paused) {
+      state.vy += state.gravity;
+      state.y += state.vy;
+
+      const gameH = dom.gameArea.clientHeight;
+      const groundLevel = gameH * 0.88;
+      
+      // Colisiones
+      if (state.y > groundLevel) {
+        state.y = groundLevel;
+        triggerQuestion("¡Tocaste el suelo!");
+      }
+      if (state.y < 0) {
+        state.y = 0;
+        state.vy = 0;
+        triggerQuestion("¡Volaste muy alto!");
+      }
+
+      placeBalloon();
+      
+      // Puntos
+      state.score += 0.05;
+      if(Math.floor(state.score) % 10 === 0) updateHUD();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function placeBalloon() {
+    dom.balloon.style.top = state.y + 'px';
+    const rot = Math.max(-20, Math.min(20, state.vy * 2));
+    dom.balloon.style.transform = `rotate(${rot}deg)`;
+  }
+
+  function flap() {
+    if (state.running && !state.paused) {
+      state.vy = state.lift;
+    }
+  }
+
+  /* --- PREGUNTAS --- */
+  function triggerQuestion(reason) {
+    if (state.questionCooldown) return;
+    state.paused = true;
+    state.questionCooldown = true;
+
+    const qData = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+    
+    document.querySelector('#screen-question h2').textContent = reason;
+    document.getElementById('q-text').textContent = qData.q;
+    const ansBox = document.getElementById('answers-box');
+    const feedback = document.getElementById('q-feedback');
+    
+    ansBox.innerHTML = '';
+    feedback.textContent = '';
+    
+    qData.a.forEach((ans, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'ans-btn';
+      btn.textContent = ans;
+      btn.onclick = () => handleAnswer(idx, qData.correct, btn);
+      ansBox.appendChild(btn);
+    });
+
+    dom.question.classList.remove('hidden');
+  }
+
+  function handleAnswer(selected, correct, btnElement) {
+    const feedback = document.getElementById('q-feedback');
+    const allBtns = document.querySelectorAll('.ans-btn');
+    allBtns.forEach(b => b.disabled = true);
+
+    if (selected === correct) {
+      btnElement.classList.add('correct');
+      feedback.textContent = "¡Correcto! +50 Puntos";
+      feedback.style.color = "var(--success)";
+      state.score += 50;
+      updateHUD();
+      setTimeout(() => closeQuestion(true), 1200);
+    } else {
+      btnElement.classList.add('wrong');
+      allBtns[correct].classList.add('correct');
+      feedback.textContent = "¡Incorrecto! Puntos a 0.";
+      feedback.style.color = "var(--danger)";
+      
+      state.score = 0; // Castigo
+      state.lives--;
+      updateHUD();
+      
+      setTimeout(() => {
+        if (state.lives <= 0) gameOver();
+        else closeQuestion(true);
+      }, 1500);
+    }
+  }
+
+  function closeQuestion() {
+    dom.question.classList.add('hidden');
+    state.y = window.innerHeight / 2;
+    state.vy = -5;
+    placeBalloon();
+    setTimeout(() => { state.paused = false; state.questionCooldown = false; }, 500);
+  }
+
+  function gameOver() {
+    state.running = false;
+    dom.header.classList.add('hidden'); // Ocultar HUD en Game Over
+    dom.question.classList.add('hidden');
+    dom.gameover.classList.remove('hidden');
+    document.getElementById('final-score').textContent = Math.floor(state.score) + " pts";
+    document.getElementById('final-name').textContent = state.name;
+  }
+
+  function updateHUD() {
+    dom.score.textContent = Math.floor(state.score);
+    dom.lives.textContent = '❤️'.repeat(state.lives);
+  }
+
+  function generateClouds() {
+    const container = document.getElementById('clouds-container');
+    container.innerHTML = '';
+    for(let i=0; i<4; i++) {
+      const c = document.createElement('div');
+      c.className = 'cloud';
+      c.innerHTML = `<svg width="100" height="60" viewBox="0 0 100 60"><path d="M30 50h50c15 0 15-20 5-25 0-15-20-20-25-10 -5-10-25-5-25 10 -10 0-10 25 5 25z" fill="#fff"/></svg>`;
+      c.style.top = (Math.random() * 40 + 5) + '%';
+      c.style.animationDuration = (15 + Math.random() * 20) + 's';
+      c.style.animationDelay = '-' + (Math.random() * 20) + 's';
+      container.appendChild(c);
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp') flap();
+  });
+  window.addEventListener('pointerdown', (e) => {
+    if(e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') flap();
+  });
+
+</script>
+</body>
+</html>
